@@ -1,0 +1,4 @@
+<network>
+  <name>gestio</name>
+  <bridge name='virbr10'/>
+</network>

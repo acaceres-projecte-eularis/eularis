@@ -1,0 +1,4 @@
+<network>
+  <name>aula</name>
+  <bridge name='virbr20'/>
+</network>

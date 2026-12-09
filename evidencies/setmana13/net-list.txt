@@ -1,0 +1,6 @@
+ Nombre    Estado   Inicio automático   Persistente
+-----------------------------------------------------
+ aula      activo   si                  si
+ default   activo   si                  si
+ gestio    activo   si                  si
+

@@ -1,0 +1,28 @@
+  QEMU: Comprobar para virtualización por hardware                          : APROBADO
+ (VMX)
+  QEMU: Comprobar si existe el dispositivo '/dev/kvm'                        : APROBADO
+
+  QEMU: Comprobar si el dispositivo '/dev/kvm' es accesible                  : APROBADO
+
+  QEMU: Comprobar si existe el dispositivo '/dev/cpu/0/msr'                  : APROBADO
+
+  QEMU: Comprobar si existe el dispositivo '/dev/vhost-net'                  : APROBADO
+
+  QEMU: Comprobar si existe el dispositivo '/dev/net/tun'                    : APROBADO
+
+  QEMU: Comprobar mantenimiento de controlador cgroup 'cpu'                  : APROBADO
+
+  QEMU: Comprobar mantenimiento de controlador cgroup 'cpuacct'              : APROBADO
+
+  QEMU: Comprobar mantenimiento de controlador cgroup 'cpuset'               : APROBADO
+
+  QEMU: Comprobar mantenimiento de controlador cgroup 'memory'               : APROBADO
+
+  QEMU: Comprobar mantenimiento de controlador cgroup 'devices'              : ADVERTENCIA (Enable 'devices' in kernel Kconfig file or mount/enable cgroup controller in your system)
+  QEMU: Comprobar mantenimiento de controlador cgroup 'blkio'                : APROBADO
+
+  QEMU: Comprobar mantenimiento de asignación de dispositivo IOMMU          : APROBADO
+ (DMAR)
+  QEMU: Comprobar si IOMMU está habilitado por el kernel                    : APROBADO
+
+  QEMU: Comprobar para mantenimiento de invitado seguro                      : ADVERTENCIA (None of SEV, SEV-ES, SEV-SNP, TDX available)
