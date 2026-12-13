@@ -1,0 +1,6 @@
+ Interfaz   Tipo      Origen    Modelo   MAC
+------------------------------------------------------------
+ vnet3      network   default   virtio   52:54:00:d5:49:65
+ vnet4      network   gestio    virtio   52:54:00:6c:08:92
+ vnet5      network   aula      virtio   52:54:00:f7:f7:9f
+
