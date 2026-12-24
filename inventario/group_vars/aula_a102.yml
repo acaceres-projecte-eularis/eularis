@@ -1,0 +1,7 @@
+# Aula A102: equipos antiguos con el perfil ligero, sin módulo docente
+perfil: ligero
+modulos: [aula]
+
+aula_grupos: [eso3]
+aula_contenedores: false
+aula_virtualbox: false

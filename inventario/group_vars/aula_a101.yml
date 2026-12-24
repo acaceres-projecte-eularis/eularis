@@ -1,0 +1,9 @@
+# Aula A101: informática (SMX), Ubuntu con GNOME
+modulos: [aula, docente]
+
+aula_grupos: [smx1a, smx2d]
+aula_contenedores: true
+aula_virtualbox: true
+
+aula_apagado: true
+aula_apagado_hora: "21:00"

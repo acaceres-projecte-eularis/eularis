@@ -1,0 +1,12 @@
+# Eularis · cuándo se aplica la configuración: al encender y cada 4 horas.
+[Unit]
+Description=Eularis: aplicar la configuración al encender y cada 4 horas
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=4h
+# Reparte los equipos de un aula para que no pidan todos a la vez
+RandomizedDelaySec=90s
+
+[Install]
+WantedBy=timers.target

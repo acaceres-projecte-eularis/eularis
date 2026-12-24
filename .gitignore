@@ -1,0 +1,9 @@
+# Nunca van al repositorio: secretos, imágenes y resultados temporales
+instalacion/usb.conf
+*.iso
+*.key
+*.clave
+secretos*.yml
+!roles/servidor/tasks/secretos.yml
+.ansible/
+__pycache__/

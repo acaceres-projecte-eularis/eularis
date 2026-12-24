@@ -1,0 +1,3 @@
+# Comprobación de estilo: ansible-lint
+profile: production
+exclude_paths: [evidencies/, docs/, lab/, .github/]

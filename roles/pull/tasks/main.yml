@@ -1,0 +1,44 @@
+# Núcleo · pull: el propio mecanismo que configura el equipo (RF2, OE5)
+- name: Carpeta de Eularis
+  ansible.builtin.file:
+    path: /etc/eularis
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: De dónde se descarga la configuración
+  ansible.builtin.copy:
+    dest: /etc/eularis/eularis.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Gestionado por Eularis (rol pull)
+      REPO_URL={{ repo_url }}
+      REPO_RAMA={{ repo_rama }}
+
+- name: Quién puede firmar cambios
+  ansible.builtin.copy:
+    src: firmantes
+    dest: /etc/eularis/firmantes
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Servicio y temporizador
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [eularis-pull.service, eularis-pull.timer]
+  notify: Pull · recargar systemd
+
+- name: Temporizador activo
+  ansible.builtin.systemd_service:
+    name: eularis-pull.timer
+    enabled: true
+    state: started
+    daemon_reload: true

@@ -1,0 +1,31 @@
+# Eularis · aplica la configuración del repositorio en este equipo.
+# Lo copia el USB de instalación y después lo mantiene el rol pull.
+[Unit]
+Description=Eularis: aplicar la configuración del centro
+Documentation=https://github.com/acaceres-projecte-eularis/eularis
+Wants=network-online.target
+After=network-online.target nss-lookup.target
+ConditionPathExists=/etc/eularis/eularis.conf
+
+[Service]
+Type=oneshot
+# REPO_URL y REPO_RAMA
+EnvironmentFile=/etc/eularis/eularis.conf
+Environment=HOME=/root LC_ALL=C.UTF-8 ANSIBLE_NOCOLOR=1
+# En el registro solo queda lo que cambia o falla
+Environment=ANSIBLE_DISPLAY_OK_HOSTS=0 ANSIBLE_DISPLAY_SKIPPED_HOSTS=0 ANSIBLE_NO_TARGET_SYSLOG=1
+# Solo se aceptan cambios firmados por una clave de /etc/eularis/firmantes
+Environment=GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=gpg.ssh.allowedSignersFile GIT_CONFIG_VALUE_0=/etc/eularis/firmantes
+# La salida va a un registro propio, que se envía al servidor (rol registro)
+LogNamespace=configuracion
+SyslogIdentifier=eularis-pull
+# --full: el servidor publica el repositorio como archivos estáticos, que no admiten copias parciales
+# 1. El equipo se pone su nombre  2. Con ese nombre, aplica lo que le toca
+ExecStart=/usr/bin/ansible-pull --url ${REPO_URL} --checkout ${REPO_RAMA} --directory /var/lib/eularis/repo --full --verify-commit identidad.yml
+ExecStart=/usr/bin/ansible-pull --url ${REPO_URL} --checkout ${REPO_RAMA} --directory /var/lib/eularis/repo --full --verify-commit local.yml
+# Una línea por ejecución, vaya bien o mal: es lo que lee estado.yml
+ExecStopPost=-/usr/bin/git -C /var/lib/eularis/repo log -1 --format=VERSION=%%h_%%cs
+ExecStopPost=/usr/bin/echo RESULTADO=${SERVICE_RESULT}
+TimeoutStartSec=45min
+Nice=10
+IOSchedulingClass=idle

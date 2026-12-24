@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Git lo ejecuta antes de cada push. Si devuelve un error, no se publica nada.
+exec "$(git rev-parse --show-toplevel)/pruebas/comprueba-repo.sh"

@@ -1,0 +1,22 @@
+# Valores comunes de todos los puestos. Cada aula puede cambiarlos en su archivo.
+
+# Escritorio con el que se instaló: "ubuntu" (GNOME) o "ligero" (Xubuntu)
+perfil: ubuntu
+
+# Módulos activos: aula, docente
+modulos: []
+
+# Aplicar los controles CIS. Solo se pone en false para medir la P4 «antes», en una máquina de pruebas.
+# Al volver a ponerlo en true el puesto se bastiona; al revés no funciona: hay que reinstalarlo.
+bastionado: true
+
+# Controles CIS que este grupo no aplica. Cada uno necesita una fila en docs/riscos/excepcions.md
+cis_excepciones: []
+
+# Cómo llega el servidor a cada puesto para darlo de alta.
+# Con el router de Eularis, su DNS conoce los nombres. Sin él, pon "local" (nombres mDNS).
+puestos_dominio: "{{ centro_dominio }}"
+ansible_host: "{{ inventory_hostname }}.{{ puestos_dominio }}"
+ansible_user: "{{ gestion_usuario }}"
+ansible_ssh_private_key_file: /etc/eularis/gestion/id_ed25519
+ansible_ssh_common_args: -o StrictHostKeyChecking=accept-new

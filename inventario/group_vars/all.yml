@@ -1,0 +1,21 @@
+# Datos del centro. Es el primer archivo que se adapta.
+centro_nombre: "Centro de pruebas Eularis"
+centro_dominio: eularis.internal
+centro_zona_horaria: Europe/Madrid
+
+# Usuario de gestión: existe en todos los equipos y es el único que entra por SSH
+gestion_usuario: eularis
+
+# Servidor de gestión. Tiene que ser una dirección fija: los puestos lo buscan por ella, sin DNS
+servidor_nombre: "servidor.{{ centro_dominio }}"
+servidor_ip: 10.10.10.10
+
+# Desde dónde se administra por SSH. Si el centro tiene una sola red, es la de esa red
+red_gestion: 10.10.10.0/24
+
+# Repositorio del que tira cada puesto
+repo_url: "http://{{ servidor_ip }}/eularis.git"
+repo_rama: main
+
+# Días que se guardan los registros, en el puesto y en el servidor
+registro_retencion_dias: 30
