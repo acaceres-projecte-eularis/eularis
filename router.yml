@@ -1,0 +1,7 @@
+# Se ejecuta en el propio router, desde una copia del repositorio:
+#   sudo ansible-playbook -c local -l router-aula router.yml
+- name: Router del aula
+  hosts: router
+  become: true
+  gather_facts: true
+  roles: [router]

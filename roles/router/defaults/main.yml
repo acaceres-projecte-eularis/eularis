@@ -1,0 +1,12 @@
+# Interfaces del router del laboratorio (ver lab/router/99-eularis.yaml)
+router_if_salida: enp1s0
+router_if_gestion: enp2s0
+router_if_aula: enp3s0
+router_red_aula: 10.10.20.0/24
+router_ip_gestion: 10.10.10.1
+router_ip_aula: 10.10.20.1
+router_dhcp_desde: 10.10.20.100
+router_dhcp_hasta: 10.10.20.150
+# Desde dónde se administra el router, además de la red de gestión (el portátil anfitrión)
+router_admin_externo: 192.168.122.1
+router_ssh_solo_clave: false

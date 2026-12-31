@@ -1,0 +1,29 @@
+table inet cortafuegos {
+	chain entrada {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iif "lo" accept
+		meta l4proto { icmp, ipv6-icmp } accept
+		iifname "enp2s0" tcp dport 22 accept
+		iifname "enp1s0" ip saddr 192.168.122.1 tcp dport 22 accept
+		iifname { "enp2s0", "enp3s0" } udp dport { 53, 67 } accept
+		iifname { "enp2s0", "enp3s0" } tcp dport 53 accept
+	}
+
+	chain paso {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iifname "enp3s0" oifname "enp1s0" accept
+		iifname "enp3s0" oifname "enp2s0" ip daddr 10.10.10.10 tcp dport { 80, 19532 } accept
+		iifname "enp2s0" oifname { "enp1s0", "enp3s0" } accept
+		iifname "enp3s0" oifname "enp2s0" limit rate 10/minute burst 5 packets log prefix "aula a gestion: "
+	}
+}
+table ip nat {
+	chain salida {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "enp1s0" masquerade
+	}
+}

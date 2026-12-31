@@ -1,0 +1,47 @@
+#!/usr/sbin/nft -f
+# Gestionado por Eularis (rol router)
+# Regla general: todo cerrado salvo lo que se abre aquí.
+flush ruleset
+
+define salida = "{{ router_if_salida }}"
+define gestion = "{{ router_if_gestion }}"
+define aula = "{{ router_if_aula }}"
+define servidor = {{ servidor_ip }}
+
+table inet cortafuegos {
+    # Tráfico dirigido al propio router
+    chain entrada {
+        type filter hook input priority filter; policy drop;
+        ct state established,related accept
+        ct state invalid drop
+        iif lo accept
+        meta l4proto { icmp, ipv6-icmp } accept
+        # Administración por SSH: red de gestión y portátil anfitrión. Nunca desde el aula.
+        iifname $gestion tcp dport 22 accept
+        iifname $salida ip saddr {{ router_admin_externo }} tcp dport 22 accept
+        # DNS y DHCP para las redes internas
+        iifname { $gestion, $aula } udp dport { 53, 67 } accept
+        iifname { $gestion, $aula } tcp dport 53 accept
+    }
+
+    # Tráfico que atraviesa el router
+    chain paso {
+        type filter hook forward priority filter; policy drop;
+        ct state established,related accept
+        ct state invalid drop
+        # Aula: Internet y, del servidor, solo configuración (80) y registros (19532)
+        iifname $aula oifname $salida accept
+        iifname $aula oifname $gestion ip daddr $servidor tcp dport { 80, 19532 } accept
+        # Gestión: Internet y administración de los puestos
+        iifname $gestion oifname { $salida, $aula } accept
+        # Lo demás se corta. Del aula hacia gestión, además, se anota
+        iifname $aula oifname $gestion limit rate 10/minute log prefix "aula a gestion: "
+    }
+}
+
+table ip nat {
+    chain salida {
+        type nat hook postrouting priority srcnat; policy accept;
+        oifname $salida masquerade
+    }
+}

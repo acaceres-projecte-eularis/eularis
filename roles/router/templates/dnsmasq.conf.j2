@@ -1,0 +1,27 @@
+# Gestionado por Eularis (rol router): DHCP del aula y DNS interno
+interface={{ router_if_gestion }}
+interface={{ router_if_aula }}
+except-interface=lo
+bind-dynamic
+
+# DNS
+domain-needed
+bogus-priv
+resolv-file=/run/systemd/resolve/resolv.conf
+domain={{ centro_dominio }}
+local=/{{ centro_dominio }}/
+expand-hosts
+no-hosts
+host-record={{ servidor_nombre }},servidor,{{ servidor_ip }}
+host-record=router.{{ centro_dominio }},router,{{ router_ip_gestion }}
+
+# DHCP del aula
+dhcp-authoritative
+dhcp-range=set:aula,{{ router_dhcp_desde }},{{ router_dhcp_hasta }},8h
+dhcp-option=tag:aula,option:router,{{ router_ip_aula }}
+dhcp-option=tag:aula,option:dns-server,{{ router_ip_aula }}
+
+# Puestos del inventario: cada MAC recibe siempre su nombre
+{% for equipo in groups['puestos'] | sort if hostvars[equipo].mac is defined %}
+dhcp-host={{ hostvars[equipo].mac | lower }},{{ equipo }}
+{% endfor %}

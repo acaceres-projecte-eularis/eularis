@@ -1,0 +1,31 @@
+
+PLAY [Router del aula] *********************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [router-aula]
+
+TASK [base : Zona horaria] *****************************************************
+skipping: [router-aula]
+
+TASK [router : Paquetes] *******************************************************
+ok: [router-aula]
+
+TASK [router : Paso de paquetes entre redes] ***********************************
+ok: [router-aula]
+
+TASK [router : Cortafuegos y NAT] **********************************************
+ok: [router-aula]
+
+TASK [router : DHCP y DNS] *****************************************************
+ok: [router-aula]
+
+TASK [router : Servicios activos] **********************************************
+ok: [router-aula] => (item=nftables.service)
+ok: [router-aula] => (item=dnsmasq.service)
+
+TASK [router : SSH solo con clave] *********************************************
+skipping: [router-aula]
+
+PLAY RECAP *********************************************************************
+router-aula                : ok=6    changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+
