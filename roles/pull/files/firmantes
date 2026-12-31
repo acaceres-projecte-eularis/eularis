@@ -2,3 +2,4 @@
 # Un puesto rechaza cualquier cambio cuya firma no esté aquí.
 #   Obtén tu línea con:  echo "$(git config user.email) $(cut -d' ' -f1,2 ~/.ssh/eularis_firma.pub)"
 359864646+acaceres-projecte-eularis@users.noreply.github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILY+iA4ycLKxUcJ8pfhKMWsr/kpJt9LvxAZrSXcWBZHl
+359864646+acaceres-projecte-eularis@users.noreply.github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN0wVgU9wgDG8oKUa/RZQY1qGI841qMyGdKdb4vu9WBS eularis reserva
