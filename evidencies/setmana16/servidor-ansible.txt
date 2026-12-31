@@ -1,0 +1,114 @@
+
+PLAY [Servidor de gestión] *****************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [servidor-gestion]
+
+TASK [base : Zona horaria] *****************************************************
+skipping: [servidor-gestion]
+
+TASK [servidor : Paquetes] *****************************************************
+ok: [servidor-gestion]
+
+TASK [servidor : Repositorio de configuración] *********************************
+included: /home/eularis/eularis/roles/servidor/tasks/repositorio.yml for servidor-gestion
+
+TASK [servidor : Carpeta de los repositorios] **********************************
+ok: [servidor-gestion]
+
+TASK [servidor : Crear el repositorio vacío] ***********************************
+ok: [servidor-gestion]
+
+TASK [servidor : Publicar cada cambio por HTTP al recibirlo] *******************
+ok: [servidor-gestion]
+
+TASK [servidor : Autoridad de certificación y certificado del servidor] ********
+included: /home/eularis/eularis/roles/servidor/tasks/certificados.yml for servidor-gestion
+
+TASK [servidor : Carpeta de Eularis] *******************************************
+ok: [servidor-gestion]
+
+TASK [servidor : Carpetas de claves] *******************************************
+ok: [servidor-gestion] => (item=/etc/eularis/ca)
+ok: [servidor-gestion] => (item=/etc/eularis/ca/puestos)
+ok: [servidor-gestion] => (item=/etc/eularis/sellado)
+
+TASK [servidor : Carpeta de certificados de nginx] *****************************
+ok: [servidor-gestion]
+
+TASK [servidor : Crear la autoridad de certificación] **************************
+ok: [servidor-gestion]
+
+TASK [servidor : Pedir el certificado del servidor] ****************************
+ok: [servidor-gestion]
+
+TASK [servidor : Datos del certificado del servidor] ***************************
+ok: [servidor-gestion]
+
+TASK [servidor : Firmar el certificado del servidor] ***************************
+ok: [servidor-gestion]
+
+TASK [servidor : Copia pública de la autoridad para nginx] *********************
+ok: [servidor-gestion]
+
+TASK [servidor : Contraseñas y clave de gestión] *******************************
+included: /home/eularis/eularis/roles/servidor/tasks/secretos.yml for servidor-gestion
+
+TASK [servidor : Carpeta de contraseñas (nginx las sirve solo a cada puesto)] ***
+ok: [servidor-gestion]
+
+TASK [servidor : Carpeta de la clave de gestión] *******************************
+ok: [servidor-gestion]
+
+TASK [servidor : Clave SSH con la que el servidor entra en los puestos] ********
+ok: [servidor-gestion]
+
+TASK [servidor : Entrar en los puestos con la clave de gestión] ****************
+ok: [servidor-gestion]
+
+TASK [servidor : Registro central] *********************************************
+included: /home/eularis/eularis/roles/servidor/tasks/registro.yml for servidor-gestion
+
+TASK [servidor : Carpetas de configuración] ************************************
+ok: [servidor-gestion] => (item=/etc/systemd/system/systemd-journal-remote.service.d)
+ok: [servidor-gestion] => (item=/etc/systemd/system/systemd-journal-remote.socket.d)
+ok: [servidor-gestion] => (item=/etc/systemd/journal-remote.conf.d)
+
+TASK [servidor : Recibir solo a través de nginx] *******************************
+ok: [servidor-gestion] => (item=journal-remote.conf)
+ok: [servidor-gestion] => (item=journal-remote-socket.conf)
+
+TASK [servidor : Espacio máximo] ***********************************************
+ok: [servidor-gestion]
+
+TASK [servidor : Carpeta para los registros de semanas anteriores] *************
+ok: [servidor-gestion]
+
+TASK [servidor : Borrar los registros pasado el plazo] *************************
+ok: [servidor-gestion]
+
+TASK [servidor : Recepción activa] *********************************************
+ok: [servidor-gestion]
+
+TASK [servidor : Configurar nginx] *********************************************
+ok: [servidor-gestion]
+
+TASK [servidor : Activar el sitio de Eularis] **********************************
+ok: [servidor-gestion]
+
+TASK [servidor : Desactivar el sitio de ejemplo] *******************************
+ok: [servidor-gestion]
+
+TASK [servidor : Cortafuegos] **************************************************
+ok: [servidor-gestion]
+
+TASK [servidor : Servicios activos] ********************************************
+ok: [servidor-gestion] => (item=nftables.service)
+ok: [servidor-gestion] => (item=nginx.service)
+
+TASK [servidor : SSH solo con clave] *******************************************
+skipping: [servidor-gestion]
+
+PLAY RECAP *********************************************************************
+servidor-gestion           : ok=32   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+

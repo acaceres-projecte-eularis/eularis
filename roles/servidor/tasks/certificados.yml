@@ -1,0 +1,71 @@
+# Autoridad propia del centro. La clave ca.key no sale nunca de este servidor.
+- name: Carpeta de Eularis
+  ansible.builtin.file:
+    path: /etc/eularis
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Carpetas de claves
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop: [/etc/eularis/ca, /etc/eularis/ca/puestos, /etc/eularis/sellado]
+
+- name: Carpeta de certificados de nginx
+  ansible.builtin.file:
+    path: /etc/eularis/tls
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Crear la autoridad de certificación
+  ansible.builtin.command:
+    cmd: >-
+      openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes
+      -keyout /etc/eularis/ca/ca.key -out /etc/eularis/ca/ca.crt
+      -days {{ servidor_ca_dias }} -subj "/O={{ centro_nombre }}/CN=Eularis CA"
+      -addext basicConstraints=critical,CA:TRUE,pathlen:0 -addext keyUsage=critical,keyCertSign
+    creates: /etc/eularis/ca/ca.crt
+
+- name: Pedir el certificado del servidor
+  ansible.builtin.command:
+    cmd: >-
+      openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes
+      -keyout /etc/eularis/tls/servidor.key -out /etc/eularis/tls/servidor.csr
+      -subj "/CN={{ servidor_nombre }}"
+    creates: /etc/eularis/tls/servidor.csr
+
+- name: Datos del certificado del servidor
+  ansible.builtin.copy:
+    dest: /etc/eularis/tls/servidor.ext
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      subjectAltName=DNS:{{ servidor_nombre }},IP:{{ servidor_ip }}
+      extendedKeyUsage=serverAuth
+      basicConstraints=critical,CA:FALSE
+
+- name: Firmar el certificado del servidor
+  ansible.builtin.command:
+    cmd: >-
+      openssl x509 -req -in /etc/eularis/tls/servidor.csr -CA /etc/eularis/ca/ca.crt -CAkey /etc/eularis/ca/ca.key
+      -days {{ servidor_cert_dias }} -extfile /etc/eularis/tls/servidor.ext -out /etc/eularis/tls/servidor.crt
+    creates: /etc/eularis/tls/servidor.crt
+  notify: Servidor · recargar nginx
+
+- name: Copia pública de la autoridad para nginx
+  ansible.builtin.copy:
+    src: /etc/eularis/ca/ca.crt
+    dest: /etc/eularis/tls/ca.crt
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Servidor · recargar nginx

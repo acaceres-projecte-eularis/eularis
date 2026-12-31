@@ -1,0 +1,7 @@
+# Se ejecuta en el propio servidor, desde una copia del repositorio:
+#   sudo ansible-playbook -c local -l servidor-gestion servidor.yml
+- name: Servidor de gestión
+  hosts: servidor
+  become: true
+  gather_facts: true
+  roles: [servidor]

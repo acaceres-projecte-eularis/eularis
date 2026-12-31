@@ -1,0 +1,16 @@
+#!/usr/sbin/nft -f
+# Gestionado por Eularis (rol servidor)
+flush ruleset
+table inet cortafuegos {
+    chain entrada {
+        type filter hook input priority filter; policy drop;
+        ct state established,related accept
+        ct state invalid drop
+        iif lo accept
+        meta l4proto { icmp, ipv6-icmp } accept
+        # Administración: solo desde la red de gestión
+        ip saddr {{ red_gestion }} tcp dport 22 accept
+        # Lo que necesitan los puestos: configuración y envío de registros
+        tcp dport { 80, 19532 } accept
+    }
+}

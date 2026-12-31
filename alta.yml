@@ -1,0 +1,154 @@
+# Alta de puestos. Se ejecuta en el servidor, una vez por puesto (o por aula entera):
+#   sudo ansible-playbook alta.yml --limit aula_a101 --ask-become-pass
+# Pide dos contraseñas: la de sudo del servidor y la del usuario de gestión en los puestos.
+# Cada puesto recibe un certificado propio para enviar sus registros. Su clave privada se crea
+# en el puesto y no sale de él. La clave que verifica el sellado se guarda en el servidor.
+- name: Dar de alta los puestos
+  hosts: puestos
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Carpeta de claves del puesto
+      ansible.builtin.file:
+        path: /etc/eularis/tls
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Crear la clave y la petición en el puesto
+      ansible.builtin.command:
+        cmd: >-
+          openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes
+          -keyout /etc/eularis/tls/puesto.key -out /etc/eularis/tls/puesto.csr
+          -subj "/CN={{ inventory_hostname }}"
+        creates: /etc/eularis/tls/puesto.csr
+
+    - name: Leer la petición
+      ansible.builtin.slurp:
+        src: /etc/eularis/tls/puesto.csr
+      register: peticion
+
+    - name: Guardar la petición en el servidor
+      ansible.builtin.copy:
+        content: "{{ peticion.content | b64decode }}"
+        dest: "/etc/eularis/ca/puestos/{{ inventory_hostname }}.csr"
+        owner: root
+        group: root
+        mode: "0600"
+      delegate_to: localhost
+      register: peticion_guardada
+
+    - name: Datos del certificado
+      ansible.builtin.copy:
+        content: |
+          subjectAltName=DNS:{{ inventory_hostname }}
+          extendedKeyUsage=clientAuth
+          basicConstraints=critical,CA:FALSE
+        dest: "/etc/eularis/ca/puestos/{{ inventory_hostname }}.ext"
+        owner: root
+        group: root
+        mode: "0600"
+      delegate_to: localhost
+
+    - name: Firmar el certificado en el servidor  # noqa: no-handler
+      ansible.builtin.command:
+        argv:
+          - openssl
+          - x509
+          - -req
+          - -in
+          - "/etc/eularis/ca/puestos/{{ inventory_hostname }}.csr"
+          - -CA
+          - /etc/eularis/ca/ca.crt
+          - -CAkey
+          - /etc/eularis/ca/ca.key
+          - -days
+          - "{{ alta_cert_dias | default(1825) | string }}"
+          - -extfile
+          - "/etc/eularis/ca/puestos/{{ inventory_hostname }}.ext"
+          # El nombre lo decide el inventario, no lo que diga la petición
+          - -subj
+          - "/CN={{ inventory_hostname }}"
+          - -out
+          - "/etc/eularis/ca/puestos/{{ inventory_hostname }}.crt"
+      delegate_to: localhost
+      when: peticion_guardada is changed
+      changed_when: true
+
+    - name: Leer el certificado y la autoridad
+      ansible.builtin.slurp:
+        src: "{{ item }}"
+      loop:
+        - "/etc/eularis/ca/puestos/{{ inventory_hostname }}.crt"
+        - /etc/eularis/ca/ca.crt
+      register: certificados
+      delegate_to: localhost
+
+    - name: Instalar el certificado en el puesto
+      ansible.builtin.copy:
+        content: "{{ certificados.results[item.indice].content | b64decode }}"
+        dest: "/etc/eularis/tls/{{ item.nombre }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - {indice: 0, nombre: puesto.crt}
+        - {indice: 1, nombre: ca.crt}
+      loop_control: {label: "{{ item.nombre }}"}
+
+    - name: Ver si el puesto ya sella su registro
+      ansible.builtin.shell: test -f /var/log/journal/$(cat /etc/machine-id)/fss
+      register: sellado
+      changed_when: false
+      failed_when: false
+
+    - name: Crear las claves de sellado
+      ansible.builtin.command: journalctl --setup-keys --interval={{ registro_sellado_intervalo | default('15min') }}
+      when: sellado.rc != 0
+      register: claves
+      changed_when: true
+      no_log: true
+
+    - name: Guardar en el servidor la clave que verifica el sellado
+      ansible.builtin.copy:
+        content: "{{ claves.stdout | trim }}\n"
+        dest: "/etc/eularis/sellado/{{ inventory_hostname }}.clave"
+        owner: root
+        group: root
+        mode: "0600"
+      delegate_to: localhost
+      when: sellado.rc != 0
+      no_log: true
+
+    - name: Empezar a sellar
+      ansible.builtin.systemd_service:
+        name: systemd-journald@sesiones.service
+        state: restarted
+      when: sellado.rc != 0
+
+    - name: Buscar el aula del puesto
+      ansible.builtin.set_fact:
+        aula: "{{ group_names | select('match', '^aula_') | first }}"
+
+    - name: Asociar el puesto con las contraseñas de su aula
+      ansible.builtin.file:
+        src: "{{ aula }}.yml"
+        dest: "/etc/eularis/secretos/{{ inventory_hostname }}.yml"
+        state: link
+        force: true
+      delegate_to: localhost
+
+    - name: Empezar a enviar
+      ansible.builtin.systemd_service:
+        name: "eularis-envio@{{ item }}.service"
+        state: restarted
+      loop: [sesiones, configuracion]
+
+    # Si el equipo ya se estaba configurando, esa vuelta empezó sin contraseñas: se lanza otra al acabar.
+    - name: Aplicar la configuración con las contraseñas
+      ansible.builtin.command: >-
+        systemd-run --collect --description="Eularis: configurar tras el alta" sh -c
+        'while [ "$(systemctl is-active eularis-pull.service)" = activating ]; do sleep 5; done;
+        exec systemctl start eularis-pull.service'
+      changed_when: true

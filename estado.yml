@@ -1,0 +1,53 @@
+# ¿Qué equipos han fallado y cuáles no dan señales? Se ejecuta en el servidor:
+#   sudo ansible-playbook estado.yml
+# Termina con error si hay algo que mirar.
+- name: Estado de los puestos
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    dias: 7
+  tasks:
+    - name: Leer del registro central el resultado de cada configuración
+      ansible.builtin.command: >-
+        journalctl --directory=/var/log/journal/remote --no-pager --since=-{{ dias }}d
+        --output=json --output-fields=MESSAGE,_HOSTNAME --grep=^(RESULTADO|VERSION)=
+        SYSLOG_IDENTIFIER=eularis-pull
+      register: registro
+      changed_when: false
+      failed_when: registro.rc not in [0, 1]
+
+    - name: Quedarse con lo último de cada puesto
+      ansible.builtin.set_fact:
+        filas: >-
+          {%- set lineas = registro.stdout_lines | select('match', '^{') | map('from_json') | list -%}
+          {%- set filas = [] -%}
+          {%- for equipo in groups['puestos'] | sort -%}
+          {%- set suyas = lineas | selectattr('_HOSTNAME', 'equalto', equipo) | list -%}
+          {%- set res = suyas | selectattr('MESSAGE', 'match', '^RESULTADO=') | list -%}
+          {%- set ver = suyas | selectattr('MESSAGE', 'match', '^VERSION=') | list -%}
+          {%- set _ = filas.append({
+                'equipo': equipo,
+                'resultado': 'sin datos' if not res else ('bien' if res[-1].MESSAGE == 'RESULTADO=success' else 'FALLO'),
+                'cuando': '' if not res else '%Y-%m-%d %H:%M' | strftime((res[-1].__REALTIME_TIMESTAMP | int) // 1000000),
+                'version': '' if not ver else ver[-1].MESSAGE | replace('VERSION=', '') }) -%}
+          {%- endfor -%}
+          {{ filas }}
+
+    - name: Tabla
+      ansible.builtin.debug:
+        msg: >-
+          {{ ['%-12s %-10s %-17s %s' | format('EQUIPO', 'RESULTADO', 'ÚLTIMA VEZ', 'VERSIÓN')]
+             + tabla }}
+      vars:
+        tabla: >-
+          {%- set t = [] -%}
+          {%- for f in filas -%}{%- set _ = t.append('%-12s %-10s %-17s %s' | format(f.equipo, f.resultado, f.cuando, f.version)) -%}{%- endfor -%}
+          {{ t }}
+
+    - name: Hay equipos que mirar
+      ansible.builtin.fail:
+        msg: >-
+          Han fallado: {{ filas | selectattr('resultado', 'equalto', 'FALLO') | map(attribute='equipo') | join(', ') | default('ninguno', true) }}.
+          Sin datos en {{ dias }} días: {{ filas | selectattr('resultado', 'equalto', 'sin datos') | map(attribute='equipo') | join(', ') | default('ninguno', true) }}.
+      when: filas | rejectattr('resultado', 'equalto', 'bien') | list | length > 0

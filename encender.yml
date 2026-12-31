@@ -1,0 +1,12 @@
+# Enciende un aula a distancia (Wake-on-LAN). Se ejecuta en el servidor:
+#   sudo ansible-playbook encender.yml -e aula=aula_a101
+# La señal no atraviesa routers: la envía el equipo que está en la red del aula.
+- name: Encender un aula
+  hosts: "{{ desde | default('router') }}"
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Enviar la señal a cada equipo
+      ansible.builtin.command: "wakeonlan -i {{ difusion | default('10.10.20.255') }} {{ hostvars[item].mac }}"
+      loop: "{{ groups[aula] }}"
+      changed_when: true

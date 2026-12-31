@@ -1,0 +1,79 @@
+- name: Carpetas de configuración
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/systemd/system/systemd-journal-remote.service.d
+    - /etc/systemd/system/systemd-journal-remote.socket.d
+    - /etc/systemd/journal-remote.conf.d
+
+- name: Recibir solo a través de nginx
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "/etc/systemd/system/{{ item.dest }}/50-eularis.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - {src: journal-remote.conf, dest: systemd-journal-remote.service.d}
+    - {src: journal-remote-socket.conf, dest: systemd-journal-remote.socket.d}
+  loop_control: {label: "{{ item.src }}"}
+  notify: Servidor · reiniciar la recepción
+
+- name: Espacio máximo
+  ansible.builtin.copy:
+    dest: /etc/systemd/journal-remote.conf.d/50-eularis.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Gestionado por Eularis (rol servidor)
+      [Remote]
+      MaxUse=2G
+      KeepFree=1G
+      # Sin Seal: las entradas llegan con la hora del puesto, a veces horas después, y el sellado
+      # del receptor las daría por falsas. Se sella en cada puesto (docs/decisiones.md).
+  notify: Servidor · reiniciar la recepción
+
+- name: Carpeta para los registros de semanas anteriores
+  ansible.builtin.file:
+    path: /var/log/journal/remote/anteriores
+    state: directory
+    owner: systemd-journal-remote
+    group: systemd-journal-remote
+    mode: "0750"
+
+- name: Borrar los registros pasado el plazo
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/eularis
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Gestionado por Eularis (rol servidor)
+      /var/log/journal/remote/remote-*.journal {
+          su systemd-journal-remote systemd-journal-remote
+          daily
+          rotate {{ registro_retencion_dias }}
+          maxage {{ registro_retencion_dias }}
+          dateext
+          extension .journal
+          olddir /var/log/journal/remote/anteriores
+          missingok
+          nocompress
+          nocreate
+          sharedscripts
+          prerotate
+              /usr/bin/systemctl stop systemd-journal-remote.service
+          endscript
+      }
+
+- name: Recepción activa
+  ansible.builtin.systemd_service:
+    name: systemd-journal-remote.socket
+    enabled: true
+    state: started
+    daemon_reload: true

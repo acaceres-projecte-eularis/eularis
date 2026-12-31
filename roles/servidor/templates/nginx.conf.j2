@@ -1,0 +1,49 @@
+# Gestionado por Eularis (rol servidor)
+
+# 1. Repositorio de configuración, de solo lectura. Va por HTTP porque lo que da confianza
+#    es la firma de cada cambio, no el transporte (igual que los repositorios de APT).
+server {
+    listen 80 default_server;
+    server_name {{ servidor_nombre }};
+    root {{ servidor_repo | dirname }};
+    autoindex off;
+    location / { return 404; }
+    location /{{ servidor_repo | basename }}/ {
+        limit_except GET { deny all; }
+    }
+}
+
+# 2. Registros y contraseñas: solo con un certificado emitido por este servidor (alta.yml).
+#    El nombre del equipo sale de su certificado, no de lo que diga la petición.
+map $ssl_client_s_dn $equipo {
+    default "";
+    "~^CN=(?<nombre>[a-z0-9-]+)$" $nombre;
+}
+log_format registro '$time_iso8601 $remote_addr $ssl_client_s_dn $status $request_length';
+server {
+    listen 19532 ssl;
+    server_name {{ servidor_nombre }};
+    access_log /var/log/nginx/registro.log registro;
+    ssl_protocols TLSv1.3;
+    ssl_certificate     /etc/eularis/tls/servidor.crt;
+    ssl_certificate_key /etc/eularis/tls/servidor.key;
+    ssl_client_certificate /etc/eularis/tls/ca.crt;
+    ssl_verify_client on;
+    location / { return 404; }
+    # Cada equipo recibe solo el archivo de su aula
+    location = /secretos.yml {
+        if ($equipo = "") { return 403; }
+        default_type text/yaml;
+        alias /etc/eularis/secretos/$equipo.yml;
+    }
+    location = /upload {
+        proxy_pass http://127.0.0.1:19531;
+        proxy_http_version 1.1;
+        proxy_request_buffering off;
+        client_max_body_size 0;
+        # Cada puesto mantiene la conexión abierta para enviar en el momento
+        client_body_timeout 7d;
+        proxy_send_timeout 7d;
+        proxy_read_timeout 7d;
+    }
+}

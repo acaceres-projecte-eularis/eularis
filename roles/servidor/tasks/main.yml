@@ -1,0 +1,77 @@
+# Servidor de gestión: repositorio, certificados y registro central
+- name: Zona horaria
+  ansible.builtin.import_role: {name: base, tasks_from: zona.yml}
+
+- name: Paquetes
+  ansible.builtin.apt:
+    name: [git, nginx-light, systemd-journal-remote, nftables, logrotate, openssl, unattended-upgrades, libnss-mdns]
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+- name: Repositorio de configuración
+  ansible.builtin.include_tasks: repositorio.yml
+
+- name: Autoridad de certificación y certificado del servidor
+  ansible.builtin.include_tasks: certificados.yml
+
+- name: Contraseñas y clave de gestión
+  ansible.builtin.include_tasks: secretos.yml
+
+- name: Registro central
+  ansible.builtin.include_tasks: registro.yml
+
+- name: Configurar nginx
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/sites-available/eularis
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Servidor · recargar nginx
+
+- name: Activar el sitio de Eularis
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/eularis
+    dest: /etc/nginx/sites-enabled/eularis
+    state: link
+  notify: Servidor · recargar nginx
+
+- name: Desactivar el sitio de ejemplo
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Servidor · recargar nginx
+
+- name: Cortafuegos
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    owner: root
+    group: root
+    mode: "0755"
+    validate: /usr/sbin/nft -c -f %s
+  notify: Servidor · aplicar cortafuegos
+
+- name: Servicios activos
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: [nftables.service, nginx.service]
+
+- name: SSH solo con clave
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-eularis.conf
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      # Gestionado por Eularis (rol servidor)
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      AllowUsers {{ gestion_usuario }}
+    validate: /usr/sbin/sshd -t -f %s
+  when: servidor_ssh_solo_clave | bool
+  notify: Servidor · recargar ssh

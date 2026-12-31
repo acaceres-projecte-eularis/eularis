@@ -1,0 +1,6 @@
+servidor_repo: /srv/git/eularis.git
+# Años de validez de los certificados. Si caducan, los puestos dejan de enviar registros.
+servidor_ca_dias: 3650
+servidor_cert_dias: 1825
+# Ponlo en true cuando ya entres con tu clave: antes te dejaría fuera.
+servidor_ssh_solo_clave: false

@@ -1,0 +1,25 @@
+- name: Carpeta de los repositorios
+  ansible.builtin.file:
+    path: "{{ servidor_repo | dirname }}"
+    state: directory
+    owner: "{{ gestion_usuario }}"
+    group: "{{ gestion_usuario }}"
+    mode: "0755"
+
+- name: Crear el repositorio vacío  # noqa: command-instead-of-module
+  ansible.builtin.command:
+    cmd: "git init --bare --initial-branch={{ repo_rama }} {{ servidor_repo }}"
+    creates: "{{ servidor_repo }}/HEAD"
+  become: true
+  become_user: "{{ gestion_usuario }}"
+
+- name: Publicar cada cambio por HTTP al recibirlo
+  ansible.builtin.copy:
+    dest: "{{ servidor_repo }}/hooks/post-update"
+    owner: "{{ gestion_usuario }}"
+    group: "{{ gestion_usuario }}"
+    mode: "0755"
+    content: |
+      #!/bin/sh
+      # Gestionado por Eularis (rol servidor). Es el ejemplo que trae Git.
+      exec git update-server-info

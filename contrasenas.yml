@@ -1,0 +1,81 @@
+# Contraseñas de un aula. Se ejecuta en el servidor:
+#   sudo ansible-playbook contrasenas.yml -e aula=aula_a101
+# Pregunta la contraseña de cada cuenta (no se ve al escribir) y guarda solo su resumen (hash).
+# Los puestos la recogen en su siguiente configuración. Con Intro se deja la que había.
+- name: Contraseñas del aula
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    archivo: "/etc/eularis/secretos/{{ aula }}.yml"
+    un_equipo: "{{ groups[aula] | first }}"
+    cuentas: >-
+      {{ hostvars[un_equipo].aula_grupos | default([])
+         + (['docent'] if 'docente' in hostvars[un_equipo].modulos | default([]) else []) }}
+    longitud: 14
+  tasks:
+    - name: Leer las que ya hay
+      ansible.builtin.set_fact:
+        actuales: "{{ lookup('ansible.builtin.file', archivo, errors='ignore') | default('{}', true) | from_yaml }}"
+      no_log: true
+
+    - name: Contraseña nueva de cada cuenta
+      ansible.builtin.pause:
+        prompt: "Contraseña de {{ item }} (mínimo {{ longitud }} caracteres; Intro = no cambiar)"
+        echo: false
+      loop: "{{ cuentas }}"
+      register: nuevas
+      no_log: true
+
+    - name: Contraseña para cambiar el arranque de los equipos (GRUB)
+      ansible.builtin.pause:
+        prompt: "Contraseña de GRUB (mínimo {{ longitud }} caracteres; Intro = no cambiar)"
+        echo: false
+      register: nueva_grub
+      no_log: true
+
+    # Se cuentan las cortas, sin recorrerlas: así, si algo falla, en la pantalla no sale ninguna
+    - name: Comprobar la longitud
+      ansible.builtin.assert:
+        that: cortas | int == 0
+        fail_msg: "Hay contraseñas de menos de {{ longitud }} caracteres ({{ cortas }}). No se ha guardado nada."
+        quiet: true
+      vars:
+        cortas: >-
+          {{ ((nuevas.results | map(attribute='user_input') | list) + [nueva_grub.user_input])
+             | map('length') | select('gt', 0) | select('lt', longitud) | length }}
+
+    - name: Calcular el resumen de GRUB
+      ansible.builtin.shell: |
+        set -o pipefail
+        printf '%s\n%s\n' "$CLAVE" "$CLAVE" | grub-mkpasswd-pbkdf2 | grep -o 'grub\.pbkdf2.*'
+      args:
+        executable: /bin/bash
+      environment:
+        CLAVE: "{{ nueva_grub.user_input }}"
+      register: resumen_grub
+      when: nueva_grub.user_input | length > 0
+      changed_when: false
+      no_log: true
+
+    - name: Guardar los resúmenes
+      ansible.builtin.copy:
+        dest: "{{ archivo }}"
+        owner: root
+        group: www-data
+        mode: "0640"
+        content: |
+          # Contraseñas de {{ aula }} (solo resúmenes). No copiar al repositorio.
+          {% set grub = resumen_grub.stdout | default(actuales.grub | default('')) %}
+          {% if grub %}
+          grub: "{{ grub }}"
+          {% endif %}
+          cuentas:
+          {% for r in nuevas.results %}
+          {% if r.user_input %}
+            {{ r.item }}: "{{ r.user_input | password_hash('sha512') }}"
+          {% elif actuales.cuentas is defined and r.item in actuales.cuentas %}
+            {{ r.item }}: "{{ actuales.cuentas[r.item] }}"
+          {% endif %}
+          {% endfor %}
+      no_log: true
